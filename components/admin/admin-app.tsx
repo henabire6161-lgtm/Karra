@@ -30,6 +30,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Card, Grid, Repeater, SelectField, StringListField, TextArea, TextField, TitleField, ToggleField, ColorField } from "@/components/admin/fields";
 import { ImageField, MediaLibrary, adminFetch } from "@/components/admin/media";
 import { defaultContent, featureIcons, type SiteContent } from "@/lib/content";
+import type { StorageStatus } from "@/lib/storage";
 
 type SectionId =
   | "brand" | "colours" | "navigation" | "hero" | "about" | "team" | "solutions" | "why" | "digital" | "approach" | "contact" | "footer"
@@ -56,9 +57,9 @@ const toolSections: { id: SectionId; label: string; icon: typeof Info; descripti
   { id: "history", label: "History", icon: FileClock, description: "Every saved version. Restore any of them." },
 ];
 
-type Props = { initialContent: SiteContent; storageMode: "blob" | "local" };
+type Props = { initialContent: SiteContent; storage: StorageStatus };
 
-export function AdminApp({ initialContent, storageMode }: Props) {
+export function AdminApp({ initialContent, storage }: Props) {
   const [content, setContent] = useState(initialContent);
   const [saved, setSaved] = useState(initialContent);
   const [section, setSection] = useState<SectionId>("hero");
@@ -188,9 +189,18 @@ export function AdminApp({ initialContent, storageMode }: Props) {
           </button>
         </header>
 
-        {storageMode === "local" && (
+        {storage.mode === "local" && (
           <div className="mx-4 mt-4 rounded-xl border border-[#f4b223]/50 bg-[#fff8e6] px-4 py-3 text-[12.5px] leading-relaxed text-[#6b5313] md:mx-8">
             <strong>Local mode:</strong> changes are saved to this computer only. On Vercel, connect a Blob store to the project so edits are saved online.
+          </div>
+        )}
+        {storage.mode === "missing" && (
+          <div className="mx-4 mt-4 space-y-1 rounded-xl border border-[#e2533a]/40 bg-[#fdecea] px-4 py-3 text-[12.5px] leading-relaxed text-[#8a2a1a] md:mx-8">
+            <p><strong>Storage is not connected to this deployment, so saving and uploads will fail.</strong></p>
+            <p>In Vercel: Storage → your Blob store → Projects → connect <strong>karra</strong> with Production and Preview ticked. Then Deployments → ⋯ on the latest → Redeploy.</p>
+            <p className="text-[11.5px] opacity-80">
+              This deployment: {storage.environment}{storage.commit && ` · commit ${storage.commit}`} · storage settings found: {storage.found.length ? storage.found.join(", ") : "none"}
+            </p>
           </div>
         )}
 

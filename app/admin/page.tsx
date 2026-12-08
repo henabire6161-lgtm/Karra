@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminApp } from "@/components/admin/admin-app";
 import { LoginForm } from "@/components/admin/login-form";
 import { adminConfigured, isAdmin } from "@/lib/auth";
-import { getSiteContent, usingBlob } from "@/lib/storage";
+import { getSiteContent, storageStatus } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +18,5 @@ export default async function AdminPage() {
     return <LoginForm logoText={content.settings.logoText} configured={adminConfigured()} />;
   }
 
-  return <AdminApp initialContent={content} storageMode={usingBlob() ? "blob" : "local"} />;
+  return <AdminApp initialContent={content} storage={storageStatus()} />;
 }

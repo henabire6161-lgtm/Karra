@@ -32,8 +32,40 @@ const LOCAL_DIR = path.join(process.cwd(), ".data");
 // Served by app/uploads/[name]/route.ts (files added to /public after build are not served).
 export const LOCAL_UPLOADS = path.join(LOCAL_DIR, "uploads");
 
-// A connected store adds BLOB_STORE_ID (OIDC sign-in, the current default) and/or BLOB_READ_WRITE_TOKEN.
+/*
+ * A connected store adds BLOB_STORE_ID (OIDC sign-in, the current default)
+ * and/or BLOB_READ_WRITE_TOKEN. If the store was connected with a custom
+ * prefix (e.g. KARRA_BLOB_STORE_ID), copy it to the standard name the SDK reads.
+ */
+const BLOB_VARS = ["BLOB_STORE_ID", "BLOB_READ_WRITE_TOKEN"] as const;
+for (const name of BLOB_VARS) {
+  if (process.env[name]) continue;
+  const prefixed = Object.keys(process.env).find((key) => key.endsWith(`_${name}`) && process.env[key]);
+  if (prefixed) process.env[name] = process.env[prefixed];
+}
+
 export const usingBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const onVercel = () => Boolean(process.env.VERCEL);
+
+export type StorageStatus = { mode: "blob" | "local" | "missing"; found: string[]; environment: string; commit: string };
+
+/** What this deployment can see (variable names only, never values). Shown in the admin panel. */
+export function storageStatus(): StorageStatus {
+  return {
+    mode: usingBlob() ? "blob" : onVercel() ? "missing" : "local",
+    found: Object.keys(process.env).filter((key) => key.includes("BLOB")).sort(),
+    environment: process.env.VERCEL_ENV || "local",
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7),
+  };
+}
+
+const NOT_CONNECTED =
+  "Storage is not connected to this deployment. In Vercel, connect the Blob store to the karra project (Production and Preview), then redeploy.";
+
+/** Local files only work on your own computer; Vercel's servers are read-only. */
+function assertLocalAllowed() {
+  if (onVercel()) throw new Error(NOT_CONNECTED);
+}
 
 const invertedStamp = (time = Date.now()) => String(MAX_TIME - time).padStart(13, "0");
 const stampToDate = (stamp: string) => new Date(MAX_TIME - Number(stamp)).toISOString();
@@ -119,6 +151,7 @@ export async function saveSiteContent(input: unknown): Promise<SiteContent> {
     const old = blobs.slice(KEEP_VERSIONS).map((blob) => blob.url);
     if (old.length) await del(old);
   } else {
+    assertLocalAllowed();
     await fs.mkdir(path.join(LOCAL_DIR, "content"), { recursive: true });
     await fs.writeFile(path.join(LOCAL_DIR, name), body);
   }
@@ -163,6 +196,7 @@ export async function saveUpload(file: File): Promise<MediaItem> {
     return { url: blob.url, name: blob.pathname.replace(UPLOAD_PREFIX, ""), uploadedAt: new Date().toISOString(), size: file.size };
   }
 
+  assertLocalAllowed();
   const name = `${base}-${randomUUID().slice(0, 8)}.${ext}`;
   await fs.mkdir(LOCAL_UPLOADS, { recursive: true });
   await fs.writeFile(path.join(LOCAL_UPLOADS, name), Buffer.from(await file.arrayBuffer()));
@@ -215,6 +249,7 @@ export async function saveEnquiry(data: Omit<Enquiry, "id" | "receivedAt">) {
     await put(`${name}.json`, body, { access: "public", contentType: "application/json", addRandomSuffix: true });
     return;
   }
+  assertLocalAllowed();
   await fs.mkdir(path.join(LOCAL_DIR, "enquiries"), { recursive: true });
   await fs.writeFile(path.join(LOCAL_DIR, "enquiries", `${name.replace("enquiries/", "")}-${randomUUID().slice(0, 8)}.json`), body);
 }
