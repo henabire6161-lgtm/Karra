@@ -32,7 +32,8 @@ const LOCAL_DIR = path.join(process.cwd(), ".data");
 // Served by app/uploads/[name]/route.ts (files added to /public after build are not served).
 export const LOCAL_UPLOADS = path.join(LOCAL_DIR, "uploads");
 
-export const usingBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// A connected store adds BLOB_STORE_ID (OIDC sign-in, the current default) and/or BLOB_READ_WRITE_TOKEN.
+export const usingBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 const invertedStamp = (time = Date.now()) => String(MAX_TIME - time).padStart(13, "0");
 const stampToDate = (stamp: string) => new Date(MAX_TIME - Number(stamp)).toISOString();
