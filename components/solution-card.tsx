@@ -50,7 +50,7 @@ export function SolutionCard({
         <div className="solution-services" aria-hidden={!active}>
           <p className="service-label">What we do</p>
           <ul>
-            {solution.services.map((service) => <li key={service}>{service}</li>)}
+            {solution.services.map((service, index) => <li key={index}>{service}</li>)}
           </ul>
           <p className="solution-footprint">{solution.footprint}</p>
         </div>

@@ -5,3 +5,9 @@ out/
 npm-debug.log*
 .DS_Store
 next-env.d.ts
+
+# Admin panel local storage (development only)
+.data/
+
+.env*.local
+*.tsbuildinfo

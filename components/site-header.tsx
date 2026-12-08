@@ -3,17 +3,16 @@
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import type { SiteContent } from "@/lib/content";
 
-const links = [
-  { href: "#home", label: "Home" },
-  { href: "#about", label: "About us" },
-  { href: "#who-we-are", label: "Who we are" },
-  { href: "#solutions", label: "Our solutions" },
-  { href: "#approach", label: "Our approach" },
-  { href: "#contact", label: "Contact" },
-];
+type SiteHeaderProps = {
+  nav: SiteContent["nav"];
+  logoText: string;
+  logoImage?: string;
+};
 
-export function SiteHeader() {
+export function SiteHeader({ nav, logoText, logoImage }: SiteHeaderProps) {
+  const links = nav.links;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -38,19 +37,19 @@ export function SiteHeader() {
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="header-inner">
-        <Brand light />
+        <Brand light text={logoText} image={logoImage} />
         <nav id="main-navigation" className={`main-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
           {links.map((link) => (
-            <a key={link.href} href={link.href} onClick={closeMenu}>
+            <a key={`${link.href}-${link.label}`} href={link.href} onClick={closeMenu}>
               {link.label}
             </a>
           ))}
-          <a className="nav-talk mobile-talk" href="#contact" onClick={closeMenu}>
-            Let’s talk <ArrowUpRight size={16} strokeWidth={1.8} />
+          <a className="nav-talk mobile-talk" href={nav.ctaHref} onClick={closeMenu}>
+            {nav.ctaLabel} <ArrowUpRight size={16} strokeWidth={1.8} />
           </a>
         </nav>
-        <a className="nav-talk desktop-talk" href="#contact">
-          Let’s talk <ArrowUpRight size={16} strokeWidth={1.8} />
+        <a className="nav-talk desktop-talk" href={nav.ctaHref}>
+          {nav.ctaLabel} <ArrowUpRight size={16} strokeWidth={1.8} />
         </a>
         <button
           className="menu-toggle"
